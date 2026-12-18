@@ -82,9 +82,16 @@ body.lm #ptabs{display:none!important}
 .chipr[aria-pressed=true] i{background:#fff!important}
 .chipr[aria-pressed=false]{background:transparent!important;border:2px dashed var(--line)!important;color:var(--mute)!important;opacity:.55!important;text-decoration:line-through}
 .chipr[aria-pressed=false] i{background:var(--mute)!important}   /* Compare with picker removed from view (Thomas, Dec 18) */
+.pghead{margin:0 0 18px}
+.pghead h1{font-size:clamp(24px,3vw,32px);max-width:none;margin:0 0 6px}
+.pghead p{color:var(--mute);font-size:16px;line-height:1.5;max-width:90ch;margin:0}
 </style>
 <header class="band top"><div class="wrap">
   <p class="copynote">Edit copy of Thomas McManus's Training Coverage Explorer (copied Dec 15, 2026 from his version of 10:25 am). Changes made here do not affect his original.</p>
+  <div class="pghead">
+    <h1>WellSky Training Coverage Explorer</h1>
+    <p>A planning tool for Misericordia’s move to WellSky. It shows who covers each shift while staff train, the class schedule and the trainers needed around go-live on April 6, 2027.</p>
+  </div>
   <div class="hrow">
   <div class="scn" id="scn" role="group" aria-label="Scenario"><span class="lab">Scenario</span><button data-s="closed">1 · Salaried cover</button><button data-s="ot">2 · OT first</button></div>
   <p class="rvpick"><label for="lsel2">Area reviewer view</label><select id="lsel2"></select></p>
