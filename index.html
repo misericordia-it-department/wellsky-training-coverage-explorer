@@ -2658,6 +2658,8 @@ sync(); draw();
 // including Thomas's Claude). Fields: when (date and Central time), who (who asked; add "with Claude" if Claude made it),
 // what (one line), details (list), numbers (false if no figure, model rule or data changed; otherwise say what changed).
 const CHANGELOG = [
+  { when: 'Dec 22, 2026, 10:26 am', who: 'Thomas McManus, with Claude', what: 'Site traffic: Google Sheet visit log added',
+    details: ['uBlock on work Chrome blocks Google Analytics, so the page also logs visits to a Google Sheet through an Apps Script web app: a random visitor ID kept in the browser, each visit, the tabs opened and the time the page was on screen. Google Analytics stays for everyone else.'] },
   { when: 'Dec 22, 2026, 10:17 am', who: 'Thomas McManus, with Claude', what: 'Trainers tab: team trainers named by track',
     details: ['Trainers 1–8 now show as “GSO/DSP+CNA trainer 1” to “GSO/DSP+CNA trainer 8” in the hours table, the calendar’s trainer buttons and hover text, and each trainer’s own schedule.'] },
   { when: 'Dec 22, 2026, 10:14 am', who: 'Thomas McManus, with Claude', what: 'Browser tab title: “(edit copy)” removed',
@@ -2937,12 +2939,29 @@ document.getElementById('clog').innerHTML = CHANGELOG.map(c => `<li><div><span c
 }
 </script>
 <script>
-// Analytics: send a tab_view event whenever a tab becomes the selected one. Watching aria-selected (not clicks) also
-// catches keyboard switching, #links and the hidden double-click doors, and keeps this apart from the model's code.
+// Analytics, two ways (Dec 22):
+// 1. Google Analytics: a tab_view event whenever a tab becomes the selected one (tabs don't change the address).
+// 2. A Google Sheet log through an Apps Script web app, because uBlock at work blocks Google Analytics but not this.
+//    Each row: a random visitor ID kept in this browser (returning visitors), a random ID per visit, the event and,
+//    for "time" rows, seconds the page was actually on screen. Nothing about the person is sent.
+// Watching aria-selected (not clicks) also catches keyboard switching, #links and the hidden double-click doors.
 (() => {
-  const nav = document.getElementById('ptabs'); if (!nav || typeof gtag !== 'function') return;
+  const LOG_URL = 'https://script.google.com/macros/s/AKfycbynUb_gtgULMC0Gb8MdkMgV7u7QIGr8bTvkLaEQixT25nZ0GZJ2E9kpZFx9aGcayUyTUw/exec';   // the Apps Script /exec address; empty = the Sheet log is off
+  const ga = typeof gtag === 'function' ? gtag : () => {};
+  let visitor = '';
+  try { visitor = localStorage.getItem('wsky-visitor') || ''; if (!visitor) { visitor = crypto.randomUUID(); localStorage.setItem('wsky-visitor', visitor); } } catch (e) {}
+  const visit = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+  // fetch with no-cors + keepalive: the response can't be read (not needed) and the last "time" row survives closing the tab
+  const log = (event, detail = '', seconds = '') => { if (!LOG_URL) return; try { fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ visitor, visit, event, detail, seconds }) }).catch(() => {}); } catch (e) {} };
+  log('visit', location.hash);
+  // time viewed: count only while the page is on screen; report each stretch when it's hidden or closed
+  let since = document.visibilityState === 'visible' ? Date.now() : 0;
+  const flush = () => { if (!since) return; const sec = Math.round((Date.now() - since) / 1000); since = 0; if (sec > 0) log('time', '', sec); };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (!since) since = Date.now(); });
+  window.addEventListener('pagehide', flush);
+  const nav = document.getElementById('ptabs'); if (!nav) return;
   let last = '';
-  const send = () => { const b = nav.querySelector('[aria-selected="true"]'); if (!b || b.dataset.p === last) return; last = b.dataset.p; gtag('event', 'tab_view', { tab: last, tab_label: b.textContent.trim() }); };
+  const send = () => { const b = nav.querySelector('[aria-selected="true"]'); if (!b || b.dataset.p === last) return; last = b.dataset.p; const label = b.textContent.trim(); ga('event', 'tab_view', { tab: last, tab_label: label }); log('tab', label); };
   new MutationObserver(send).observe(nav, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
   send();
 })();
