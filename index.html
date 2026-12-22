@@ -11,6 +11,10 @@
   Keep this comment and the existing entries; add to them, never remove or rewrite them.
 -->
 <meta charset="utf-8">
+<!-- Google Analytics (GA4, property "WellSky Training Coverage Explorer"): visitors, views and engagement time.
+     The tabs don't change the page address, so a tab_view event is sent for each tab opened (see the end of <body>). -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-XTMH8PRPET"></script>
+<script>window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', 'G-XTMH8PRPET');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Training Coverage Explorer (edit copy)</title>
 <meta name="claude:search" content="An interactive model of how staff training hours would be covered during a software rollout training window. It compares scenarios such as salaried cover first, overtime first, or closing day programs, with live cost, coverage bars, a session calendar and a day-by-day run-through. It works like a staffing and overtime calculator with adjustable assumptions.">
@@ -2651,6 +2655,8 @@ sync(); draw();
 // including Thomas's Claude). Fields: when (date and Central time), who (who asked; add "with Claude" if Claude made it),
 // what (one line), details (list), numbers (false if no figure, model rule or data changed; otherwise say what changed).
 const CHANGELOG = [
+  { when: 'Dec 21, 2026, 10:33 pm', who: 'Thomas McManus, with Claude', what: 'Site traffic: Google Analytics added',
+    details: ['The page now loads Google Analytics (GA4, ID G-XTMH8PRPET) to count visitors, views and time viewed. Each tab opened is also recorded as a tab_view event, since tabs don’t change the page address.'] },
   { when: 'Dec 18, 2026, 4:35 pm', who: 'Thomas McManus, with Claude', what: 'Agency nurse backfill: 8-week contract',
     details: ['The agency nurses backfilling the 2 nurse trainers are on an 8-week contract (was 12), 40 hours a week.'],
     numbers: 'agency backfill hours and cost (not shown on the page) a third lower' },
@@ -2922,6 +2928,17 @@ const CHANGELOG = [
 const e_ = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 document.getElementById('clog').innerHTML = CHANGELOG.map(c => `<li><div><span class="when">${e_(c.when)}</span><span class="who">${e_(c.who)}</span></div><div class="what">${e_(c.what)}</div>${c.details && c.details.length ? `<ul>${c.details.map(d => `<li>${e_(d)}</li>`).join('')}</ul>` : ''}<span class="nums${c.numbers ? ' chg' : ''}">${c.numbers ? 'Numbers changed: ' + e_(c.numbers) : 'No numbers changed'}</span></li>`).join('');
 }
+</script>
+<script>
+// Analytics: send a tab_view event whenever a tab becomes the selected one. Watching aria-selected (not clicks) also
+// catches keyboard switching, #links and the hidden double-click doors, and keeps this apart from the model's code.
+(() => {
+  const nav = document.getElementById('ptabs'); if (!nav || typeof gtag !== 'function') return;
+  let last = '';
+  const send = () => { const b = nav.querySelector('[aria-selected="true"]'); if (!b || b.dataset.p === last) return; last = b.dataset.p; gtag('event', 'tab_view', { tab: last, tab_label: b.textContent.trim() }); };
+  new MutationObserver(send).observe(nav, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
+  send();
+})();
 </script>
 </body>
 </html>
