@@ -13,6 +13,25 @@
 <meta charset="utf-8">
 <!-- Google Analytics (GA4, property "WellSky Training Coverage Explorer"): visitors, views and engagement time.
      The tabs don't change the page address, so a tab_view event is sent for each tab opened (see the end of <body>). -->
+<script>
+// Whose visits count (Dec 22): only the live github.io site, so localhost and opened files never log. A browser opened once
+// with ?notrack is remembered and never logged again (Sheet or GA); ?track undoes it. Runs before the GA tag on purpose:
+// ga-disable must be set before GA starts.
+(() => {
+  let off = !location.hostname.endsWith('.github.io'), msg = '';
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has('notrack')) { localStorage.setItem('wsky-notrack', '1'); msg = 'Visits from this browser will no longer be counted. Open the page with ?track to undo.'; }
+    if (q.has('track')) { localStorage.removeItem('wsky-notrack'); msg = 'Visits from this browser are counted again.'; }
+    off = off || localStorage.getItem('wsky-notrack') === '1';
+  } catch (e) {}
+  window.__noTrack = off;
+  if (off) window['ga-disable-G-XTMH8PRPET'] = true;
+  if (msg) addEventListener('load', () => { const d = document.createElement('div'); d.textContent = msg; d.setAttribute('role', 'status');   // a short notice, gone after 6s
+    d.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:#2C5366;color:#fff;font:14px Inter,sans-serif;padding:10px 16px;border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:90vw';
+    document.body.appendChild(d); setTimeout(() => d.remove(), 6000); });
+})();
+</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-XTMH8PRPET"></script>
 <script>window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', 'G-XTMH8PRPET');</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2673,6 +2692,8 @@ sync(); draw();
 // including Thomas's Claude). Fields: when (date and Central time), who (who asked; add "with Claude" if Claude made it),
 // what (one line), details (list), numbers (false if no figure, model rule or data changed; otherwise say what changed).
 const CHANGELOG = [
+  { when: 'Dec 22, 2026, 10:41 am', who: 'Thomas McManus, with Claude', what: 'Site traffic: own visits left out',
+    details: ['Visits are counted only on the live site, not from local copies. Opening the page once with ?notrack stops counting that browser (Google Analytics and the Sheet log); ?track turns it back on.'] },
   { when: 'Dec 22, 2026, 10:40 am', who: 'Thomas McManus, with Claude', what: 'Visit log: time per tab',
     details: ['Time on screen is now logged per tab (a tab switch ends one stretch and starts the next), so the visit Sheet can show which tabs people spend the most time on.'] },
   { when: 'Dec 22, 2026, 10:37 am', who: 'Thomas McManus, with Claude', what: 'Look and feel: entrance animations',
@@ -2985,7 +3006,7 @@ document.getElementById('clog').innerHTML = CHANGELOG.map(c => `<li><div><span c
   try { visitor = localStorage.getItem('wsky-visitor') || ''; if (!visitor) { visitor = crypto.randomUUID(); localStorage.setItem('wsky-visitor', visitor); } } catch (e) {}
   const visit = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
   // fetch with no-cors + keepalive: the response can't be read (not needed) and the last "time" row survives closing the tab
-  const log = (event, detail = '', seconds = '') => { if (!LOG_URL) return; try { fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ visitor, visit, event, detail, seconds }) }).catch(() => {}); } catch (e) {} };
+  const log = (event, detail = '', seconds = '') => { if (!LOG_URL || window.__noTrack) return; try { fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ visitor, visit, event, detail, seconds }) }).catch(() => {}); } catch (e) {} };
   log('visit', location.hash);
   // time viewed: count only while the page is on screen; report each stretch when it's hidden or closed
   // "time" rows carry the tab that was open (Dec 22), so the Sheet can add up time per tab; a tab switch closes the stretch
