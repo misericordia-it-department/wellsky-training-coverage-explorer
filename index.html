@@ -87,6 +87,21 @@ body.lm #ptabs{display:none!important}
 .chipr[aria-pressed=false]{background:transparent!important;border:2px dashed var(--line)!important;color:var(--mute)!important;opacity:.55!important;text-decoration:line-through}
 .chipr[aria-pressed=false] i{background:var(--mute)!important}   /* Compare with picker removed from view (Thomas, Dec 18) */
 .pghead{margin:0 0 18px}
+/* Entrance animations (Dec 22), look and feel only. JS at the end of <body> adds .ws-in to the header and the visible tab
+   on load and on each tab switch, then removes it, so redraws (which rebuild these elements) don't replay it.
+   Fill mode "backwards", not "both": a transform left behind would break the sticky tab bar and assumptions panel.
+   The reduced-motion rule near the top turns all of this off for people who ask for less motion. */
+@keyframes wsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes wsFill{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.ws-in{animation:wsIn .4s cubic-bezier(.2,.7,.2,1) backwards}
+.ws-in :is(#prongs,.figs,.ct,.grid)>*{animation:wsIn .45s cubic-bezier(.2,.7,.2,1) backwards}
+.ws-in :is(#prongs,.figs,.ct,.grid)>:nth-child(2){animation-delay:.07s}
+.ws-in :is(#prongs,.figs,.ct,.grid)>:nth-child(3){animation-delay:.14s}
+.ws-in :is(#prongs,.figs,.ct,.grid)>:nth-child(n+4){animation-delay:.21s}
+.ws-in .bar{animation:wsFill .7s cubic-bezier(.3,.7,.2,1) .15s backwards}
+header.ws-in .pghead{animation:wsIn .5s cubic-bezier(.2,.7,.2,1) backwards}
+header.ws-in .hrow{animation:wsIn .5s cubic-bezier(.2,.7,.2,1) .08s backwards}
+header.ws-in{animation:none}
 .pghead h1{font-size:clamp(24px,3vw,32px);max-width:none;margin:0 0 6px}
 .pghead p{color:var(--mute);font-size:16px;line-height:1.5;max-width:90ch;margin:0}
 </style>
@@ -2658,6 +2673,8 @@ sync(); draw();
 // including Thomas's Claude). Fields: when (date and Central time), who (who asked; add "with Claude" if Claude made it),
 // what (one line), details (list), numbers (false if no figure, model rule or data changed; otherwise say what changed).
 const CHANGELOG = [
+  { when: 'Dec 22, 2026, 10:37 am', who: 'Thomas McManus, with Claude', what: 'Look and feel: entrance animations',
+    details: ['The header and the open tab fade up when the page loads and when you switch tabs; cards come in one after another and the coverage bars fill from the left. Off for anyone whose device asks for reduced motion. Nothing else changed.'] },
   { when: 'Dec 22, 2026, 10:26 am', who: 'Thomas McManus, with Claude', what: 'Site traffic: Google Sheet visit log added',
     details: ['uBlock on work Chrome blocks Google Analytics, so the page also logs visits to a Google Sheet through an Apps Script web app: a random visitor ID kept in the browser, each visit, the tabs opened and the time the page was on screen. Google Analytics stays for everyone else.'] },
   { when: 'Dec 22, 2026, 10:17 am', who: 'Thomas McManus, with Claude', what: 'Trainers tab: team trainers named by track',
@@ -2937,6 +2954,20 @@ const CHANGELOG = [
 const e_ = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 document.getElementById('clog').innerHTML = CHANGELOG.map(c => `<li><div><span class="when">${e_(c.when)}</span><span class="who">${e_(c.who)}</span></div><div class="what">${e_(c.what)}</div>${c.details && c.details.length ? `<ul>${c.details.map(d => `<li>${e_(d)}</li>`).join('')}</ul>` : ''}<span class="nums${c.numbers ? ' chg' : ''}">${c.numbers ? 'Numbers changed: ' + e_(c.numbers) : 'No numbers changed'}</span></li>`).join('');
 }
+</script>
+<script>
+// Entrance animations (Dec 22): play .ws-in on the header and the visible tab at load, and on the new tab at each switch.
+// A tab switch is seen through aria-selected changing (like the analytics below), so the model's code is untouched.
+(() => {
+  const play = els => { els.forEach(el => { el.classList.remove('ws-in'); void el.offsetWidth; el.classList.add('ws-in'); });   // offsetWidth restarts it
+    clearTimeout(play.t); play.t = setTimeout(() => document.querySelectorAll('.ws-in').forEach(el => el.classList.remove('ws-in')), 1200); };
+  const panes = () => [...document.querySelectorAll('[data-pane]')].filter(el => !el.hidden);
+  play([document.querySelector('header.top'), ...panes()].filter(Boolean));
+  const nav = document.getElementById('ptabs'); if (!nav) return;
+  let last = (nav.querySelector('[aria-selected="true"]') || {}).dataset?.p;
+  new MutationObserver(() => { const b = nav.querySelector('[aria-selected="true"]'); if (!b || b.dataset.p === last) return; last = b.dataset.p; play(panes()); })
+    .observe(nav, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
+})();
 </script>
 <script>
 // Analytics, two ways (Dec 22):
