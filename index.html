@@ -2673,6 +2673,8 @@ sync(); draw();
 // including Thomas's Claude). Fields: when (date and Central time), who (who asked; add "with Claude" if Claude made it),
 // what (one line), details (list), numbers (false if no figure, model rule or data changed; otherwise say what changed).
 const CHANGELOG = [
+  { when: 'Dec 22, 2026, 10:40 am', who: 'Thomas McManus, with Claude', what: 'Visit log: time per tab',
+    details: ['Time on screen is now logged per tab (a tab switch ends one stretch and starts the next), so the visit Sheet can show which tabs people spend the most time on.'] },
   { when: 'Dec 22, 2026, 10:37 am', who: 'Thomas McManus, with Claude', what: 'Look and feel: entrance animations',
     details: ['The header and the open tab fade up when the page loads and when you switch tabs; cards come in one after another and the coverage bars fill from the left. Off for anyone whose device asks for reduced motion. Nothing else changed.'] },
   { when: 'Dec 22, 2026, 10:26 am', who: 'Thomas McManus, with Claude', what: 'Site traffic: Google Sheet visit log added',
@@ -2986,13 +2988,14 @@ document.getElementById('clog').innerHTML = CHANGELOG.map(c => `<li><div><span c
   const log = (event, detail = '', seconds = '') => { if (!LOG_URL) return; try { fetch(LOG_URL, { method: 'POST', mode: 'no-cors', keepalive: true, body: JSON.stringify({ visitor, visit, event, detail, seconds }) }).catch(() => {}); } catch (e) {} };
   log('visit', location.hash);
   // time viewed: count only while the page is on screen; report each stretch when it's hidden or closed
-  let since = document.visibilityState === 'visible' ? Date.now() : 0;
-  const flush = () => { if (!since) return; const sec = Math.round((Date.now() - since) / 1000); since = 0; if (sec > 0) log('time', '', sec); };
+  // "time" rows carry the tab that was open (Dec 22), so the Sheet can add up time per tab; a tab switch closes the stretch
+  let since = document.visibilityState === 'visible' ? Date.now() : 0, cur = '';
+  const flush = () => { if (!since) return; const sec = Math.round((Date.now() - since) / 1000); since = 0; if (sec > 0) log('time', cur, sec); };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); else if (!since) since = Date.now(); });
   window.addEventListener('pagehide', flush);
   const nav = document.getElementById('ptabs'); if (!nav) return;
   let last = '';
-  const send = () => { const b = nav.querySelector('[aria-selected="true"]'); if (!b || b.dataset.p === last) return; last = b.dataset.p; const label = b.textContent.trim(); ga('event', 'tab_view', { tab: last, tab_label: label }); log('tab', label); };
+  const send = () => { const b = nav.querySelector('[aria-selected="true"]'); if (!b || b.dataset.p === last) return; last = b.dataset.p; const label = b.textContent.trim(); flush(); cur = label; if (document.visibilityState === 'visible') since = Date.now(); ga('event', 'tab_view', { tab: last, tab_label: label }); log('tab', label); };
   new MutationObserver(send).observe(nav, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
   send();
 })();
